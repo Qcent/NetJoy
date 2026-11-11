@@ -1,5 +1,5 @@
-﻿/*
-Copyright (c) 2024 Dave Quinn <qcent@yahoo.com>
+/*
+Copyright (c) 2026 Dave Quinn <qcent@yahoo.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -777,7 +777,7 @@ void tUI_THEME_EDITOR_SCREEN(tUITheme& theme) {
                 }
             }
             setCursorPosition(55, 20);
-            std::wcout << L"© Quinnco. 2024";
+            std::wcout << L"© Quinnco. 2026";
 
             // message 1
             setCursorPosition(pviewBox_x + 26, pviewBox_y + 7);

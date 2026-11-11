@@ -81,7 +81,7 @@ BEGIN
             VALUE "FileDescription", "JoyReceiver++"
             VALUE "FileVersion", "3.0.7.2"
             VALUE "InternalName", "JoyReceiver++"
-            VALUE "LegalCopyright", "Copyright (C) 2025 Quinnco. Enterprises"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Quinnco. Enterprises"
             VALUE "OriginalFilename", "joyReceiver++.exe"
             VALUE "ProductName", "JoyReceiver++"
             VALUE "ProductVersion", "3.0.7.2"
