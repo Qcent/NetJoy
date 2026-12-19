@@ -40,24 +40,14 @@ int joySendertUI(Arguments& args) {
     BYTE* ds4_report = ds4_InReportBuf;
     // Lambda Functions and variables for FPS and FPS Limiting calculations
     FPSCounter fps_counter;
-    double loop_delay = 0.0;
+    FramePacer pacer;
+    const double loop_delay = args.fps > 0 ? 1000.0 / args.fps : 0.0;
+    const int fps_report_frames = args.fps > 0 ? args.fps : 1000;
     std::string fpsOutput;
-    auto do_fps_counting = [&fps_counter, &args, &loop_delay](int report_frequency = 30) {
-        // set up some static doubles we will use each frame
-        static double averageFrameTime_ms, fps, target_sleep = 1000 / (args.fps);
-        
-        int count = fps_counter.increment_frame_count();
-
-        // determine how long to sleep to limit frame rate
-        averageFrameTime_ms = (fps_counter.get_elapsed_time() / count) * 1000;
-        fps = fps_counter.get_fps();
-        if (fps < args.fps)
-            loop_delay = target_sleep - averageFrameTime_ms;
-        else
-            loop_delay = target_sleep;
-    
-        // output fps to caller
-        if (count >= report_frequency) {
+    auto do_fps_counting = [&fps_counter](int report_frequency = 30) {
+        fps_counter.increment_frame_count();
+        if (fps_counter.get_frame_count() >= report_frequency) {
+            double fps = fps_counter.get_fps();
             fps_counter.reset();
             return formatDecimalString(std::to_string(fps), 2);
         }
@@ -144,12 +134,22 @@ int joySendertUI(Arguments& args) {
         // //########################################################  //
         // Connection Loop  //######################################  //
         fps_counter.reset();
+        pacer.set_rate(args.fps);
+        pacer.reset();
+        auto next_ui_frame = std::chrono::steady_clock::now();
+        
         while (inConnection){
+            const auto frame_now = std::chrono::steady_clock::now();
+            const bool process_ui = frame_now >= next_ui_frame;
+            if (process_ui) next_ui_frame = frame_now + tUI_FRAME_INTERVAL;
+
             // ignore user input if in theme selector/editor
             if (theme_mtx.try_lock() && !(g_status & EDIT_THEME_f)) {
                 theme_mtx.unlock();
-                screenLoop(g_screen);
-                tUI_UPDATE_INTERFACE(tUI_RECOLOR_MAIN_LOOP, tUI_REDRAW_MAIN_LOOP);
+                if (process_ui) {
+                    screenLoop(g_screen);
+                    tUI_UPDATE_INTERFACE(tUI_RECOLOR_MAIN_LOOP, tUI_REDRAW_MAIN_LOOP);
+                }
 
                 // Catch hot key button presses
                 if (!MAPPING_FLAG && getKeyState(VK_SHIFT) && IsAppActiveWindow()) {
@@ -194,7 +194,7 @@ int joySendertUI(Arguments& args) {
                 //# Read the next HID report from DS4 controller
                 allGood = GetDS4Report(); // *ds4_report will be set
                 // don't draw to screen if in theme selector/editor
-                if (theme_mtx.try_lock()) {
+                if (process_ui && theme_mtx.try_lock()) {
                     buttonStatesFromDS4Report(&ds4_report[ds4DataOffset]);
                     theme_mtx.unlock();
                 }
@@ -203,7 +203,7 @@ int joySendertUI(Arguments& args) {
                 //# set the XBOX REPORT from SDL inputs
                 allGood = get_xbox_report_from_SDL_events(activeGamepad, xbox_report);
                 // don't draw to screen if in theme selector/editor
-                if (theme_mtx.try_lock()) {
+                if (process_ui && theme_mtx.try_lock()) {
                     buttonStatesFromXboxReport(xbox_report);
                     theme_mtx.unlock();
                 }
@@ -246,8 +246,8 @@ int joySendertUI(Arguments& args) {
             */
 
             // calculate timing
-            fpsOutput = do_fps_counting(args.fps);
-            if (!fpsOutput.empty()) {
+            fpsOutput = do_fps_counting(fps_report_frames);
+            if (!fpsOutput.empty() && process_ui) {
                 //updateFPS(g_converter.from_bytes(fpsOutput + "   ").c_str(), 8);
                 swprintf(fpsPointer, 8, L" %S   ",fpsOutput.c_str());
                 fpsMsg.SetText(fpsPointer);
@@ -258,8 +258,8 @@ int joySendertUI(Arguments& args) {
                 }
             }
 
-            // Sleep to yield thread
-            Sleep(loop_delay > 0 ? loop_delay : 0);
+            // Pace the loop to the configured update rate (high resolution, deadline based)
+            pacer.wait_next();
             if (args.mode == 2) {
                 // make sure we get a recent report
                 DS4manager.Flush();
@@ -320,6 +320,7 @@ int main(int argc, char** argv)
 {
     Arguments args = parse_arguments(argc, argv);
     UDP_COMMUNICATION = args.udp;
+    TimerResolutionScope timerResolution(1);
     int RUN = 1;
 
     // Register the signal handler function

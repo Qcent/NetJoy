@@ -40,6 +40,7 @@ THE SOFTWARE.
 
 constexpr int consoleWidth = 72;
 constexpr int consoleHeight = 20;
+constexpr auto tUI_FRAME_INTERVAL = std::chrono::milliseconds(16); // ~60 Hz UI Refreshes
 
 HANDLE g_hConsoleInput;
 textUI g_screen;

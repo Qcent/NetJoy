@@ -90,6 +90,7 @@ char feedBackComp[5] = { 0 }; \
 char buffer[64] = { 0 }; \
 int buffer_size = sizeof(buffer); \
 int bytesReceived = 0; \
+int reportsSkipped = 0; \
 int op_mode = 0; \
 int client_timing = 0; \
 double expectedFrameDelay = 0; \

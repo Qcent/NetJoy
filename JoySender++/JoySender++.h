@@ -33,6 +33,7 @@ THE SOFTWARE.
 #include "NetworkCommunication.h"
 #include "ArgumentParser.hpp"
 #include "FPSCounter.hpp"
+#include "Pacing.hpp"
 
 #pragma comment(lib, "SDL3.lib")
 
