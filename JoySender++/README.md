@@ -36,7 +36,7 @@ JoySender++ [OPTIONS] <ipaddress of host>
 
 - `-p, --port <PORT>`: Sets the port number to run JoySender++ on. Specify the port number for communication with the host/server. The default port is set to `5000`.
 
-- `-f, --fps <FPS>`: Defines the communication frequency with the server in attempts per second. Set the desired frequency for communicating with the server. The default is `30` attempts per second.
+- `-f, --fps <FPS>`: Target update rate in Hz. The sender paces its main loop with high-resolution timers. The default is `1000` over UDP and `60` over TCP. Lower this (e.g. `-f 250`) if you are on a high-latency or lossy link; values above `1000` are supported but burn progressively more CPU (multi-kHz rates spin the CPU).
 
 - `-m, --mode <MODE>`: Sets the operational mode for JoySender++. Use `1` for Xbox 360 emulation mode or `2` for DS4 emulation mode. Choose the desired mode based on your requirements. The default mode is Xbox 360 emulation.
 

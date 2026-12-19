@@ -33,8 +33,9 @@ console con(consoleWidth, consoleHeight);
 int main(int argc, char* argv[]) {
     JOYRECEIVER_INIT_VARIABLES();
 
-    auto do_fps_counting = [&fps_counter](int report_frequency = 30) {
-        if (fps_counter.increment_frame_count() >= report_frequency) {
+    auto do_fps_counting = [&fps_counter](int report_frequency = 100) {
+        fps_counter.increment_frame_count();
+        if (fps_counter.get_frame_count() >= std::max(1, report_frequency)) {
             double fps = fps_counter.get_fps();
             fps_counter.reset();
             return formatDecimalString(std::to_string(fps), 2);
@@ -103,14 +104,23 @@ int main(int argc, char* argv[]) {
         tUI_BUILD_MAIN_LOOP(args);
         fps_counter.reset();
         buffer_size = ((op_mode == 2) ? DS4_REPORT_NETWORK_DATA_SIZE : XBOX_REPORT_NETWORK_DATA_SIZE);
+        const int rx_size = UDP_COMMUNICATION ? std::max(buffer_size, (int)sizeof(UDPConnection::SIGPacket)) : buffer_size;
+        auto next_ui_draw = std::chrono::steady_clock::now();
+        constexpr auto UI_FRAME_INTERVAL = std::chrono::milliseconds(16); // ~60 Hz UI regardless of receive rate
 
         /* Start Receive Joystick Data Loop */
         while (!APP_KILLED) {
+            const auto frame_now = std::chrono::steady_clock::now();
+            const bool draw_ui = frame_now >= next_ui_draw;
+            if (draw_ui) next_ui_draw = frame_now + UI_FRAME_INTERVAL;
+
             // ignore user input if in theme selector/editor
             if (!(g_status & EDIT_THEME_f) && theme_mtx.try_lock()) {
                 theme_mtx.unlock();
-                screenLoop(g_screen);
-                tUI_UPDATE_INTERFACE(tUI_RECOLOR_MAIN_LOOP, tUI_REDRAW_MAIN_LOOP);
+                if (draw_ui) {
+                    screenLoop(g_screen);
+                    tUI_UPDATE_INTERFACE(tUI_RECOLOR_MAIN_LOOP, tUI_REDRAW_MAIN_LOOP);
+                }
 
                 // Catch hot key button presses
                 if (getKeyState(VK_SHIFT) && IsAppActiveWindow()) {
@@ -128,7 +138,7 @@ int main(int argc, char* argv[]) {
             //*****************************
             // Receive joystick input from client to the buffer
             receive:
-            bytesReceived = server.receive_data(buffer, std::max(buffer_size, (int)sizeof(UDPConnection::SIGPacket)));
+            bytesReceived = server.receive_data(buffer, rx_size);
             if (bytesReceived == sizeof(UDPConnection::SIGPacket)) {
                 JOYRECEIVER_PROCESS_SIGNAL_PACKET();
             }
@@ -148,6 +158,17 @@ int main(int argc, char* argv[]) {
                 JOYRECEIVER_GET_COMPLETE_PACKET();
             }
 
+            if (UDP_COMMUNICATION) {
+                // Skip straight to the newest queued complete report so stale
+                // datagrams don't add latency after a temporary stall.
+                while (server.get_available_data_size() == buffer_size) {
+                    int nextBytes = server.receive_data(buffer, rx_size);
+                    if (nextBytes != buffer_size) break;
+                    bytesReceived = nextBytes;
+                    ++reportsSkipped;
+                }
+            }
+
             //******************************
             // Update virtual gamepad and screen
             if (op_mode == 2) {
@@ -156,7 +177,7 @@ int main(int argc, char* argv[]) {
                 vigem_target_ds4_update_ex(vigemClient, gamepad, ds4_report_ex);
 
                 // don't draw to screen if in theme selector/editor
-                if (theme_mtx.try_lock()) {
+                if (draw_ui && theme_mtx.try_lock()) {
                     // activate screen buttons from ds4_report_ex
                     buttonStatesFromDS4Report(reinterpret_cast<BYTE*>(buffer));
 #if DEVTEST
@@ -171,7 +192,7 @@ int main(int argc, char* argv[]) {
                 vigem_target_x360_update(vigemClient, gamepad, xbox_report);
 
                 // don't draw to screen if in theme selector/editor
-                if (theme_mtx.try_lock()) {
+                if (draw_ui && theme_mtx.try_lock()) {
                     // activate screen buttons from xbox report
                     buttonStatesFromXboxReport(xbox_report);
                     theme_mtx.unlock();

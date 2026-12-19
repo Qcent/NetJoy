@@ -55,8 +55,9 @@ int main(int argc, char* argv[]) {
     DetermineConsoleMode(inMode, outMode);
     SetConsoleMode(console, inMode & ~ENABLE_QUICK_EDIT_MODE);
 
-    auto do_fps_counting = [&fps_counter](int report_frequency = 30) {
-        if (fps_counter.increment_frame_count() >= report_frequency) {
+    auto do_fps_counting = [&fps_counter](int report_frequency = 100) {
+        fps_counter.increment_frame_count();
+        if (fps_counter.get_frame_count() >= (std::max)(1, report_frequency)) {
             double fps = fps_counter.get_fps();
             fps_counter.reset();
             return formatDecimalString(std::to_string(fps), 2);
@@ -64,11 +65,13 @@ int main(int argc, char* argv[]) {
         return std::string();
         };
     double latencyOutput;
-    auto do_latency_timing = [&latencyTimer](int report_frequency = 25) {
-        if (latencyTimer.increment_frame_count() >= report_frequency) {
-            double elapsedTime = latencyTimer.get_elapsed_time();
+    auto do_latency_timing = [&latencyTimer]() {
+        latencyTimer.increment_frame_count();
+        double elapsedTime = latencyTimer.get_elapsed_time();
+        if (elapsedTime >= 0.1) { // ~10 updates/sec regardless of loop rate
+            double avgFrameTime = elapsedTime / latencyTimer.get_frame_count();
             latencyTimer.reset();
-            return elapsedTime / report_frequency;
+            return avgFrameTime;
         }
         return 0.0;
     };
@@ -116,7 +119,9 @@ int main(int argc, char* argv[]) {
         // Prep UI for loop
         std::cout << std::endl << std::endl;
         fps_counter.reset();
+        latencyTimer.reset();
         buffer_size = ((op_mode == 2) ? DS4_REPORT_NETWORK_DATA_SIZE : XBOX_REPORT_NETWORK_DATA_SIZE);
+        const int rx_size = UDP_COMMUNICATION ? (std::max)(buffer_size, (int)sizeof(UDPConnection::SIGPacket)) : buffer_size;
 
         memset(feedBackComp, 0, sizeof(feedBackComp));
         memset(feedbackData, 0, sizeof(feedbackData));
@@ -126,15 +131,28 @@ int main(int argc, char* argv[]) {
             //*****************************
             // Receive joystick input from client to the buffer
             receive:
-            bytesReceived = server.receive_data(buffer, buffer_size);
+            bytesReceived = server.receive_data(buffer, rx_size);
             if (bytesReceived < 1) {
                 break;
             }
-            if (bytesReceived == sizeof(UDPConnection::SIGPacket)) {
+            if (bytesReceived == (int)sizeof(UDPConnection::SIGPacket)) {
                 JOYRECEIVER_PROCESS_SIGNAL_PACKET();
             }
             if (bytesReceived != buffer_size) {
                 JOYRECEIVER_GET_COMPLETE_PACKET();
+            }
+
+            if (UDP_COMMUNICATION) {
+                // If newer input datagrams are already queued (burst, or we briefly
+                // fell behind), skip straight to the newest complete report instead
+                // of replaying stale ones and adding latency. Non-report packets
+                // (signals) are left for the next loop iteration.
+                while (server.get_available_data_size() == buffer_size) {
+                    int nextBytes = server.receive_data(buffer, rx_size);
+                    if (nextBytes != buffer_size) break;
+                    bytesReceived = nextBytes;
+                    ++reportsSkipped;
+                }
             }
 
             //******************************

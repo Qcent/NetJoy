@@ -52,7 +52,7 @@ Arguments parse_arguments(int argc, char* argv[]) {
     options.add_options()
         ("n,host", "IP address of host/server", cxxopts::value<std::string>()->default_value(""))
         ("p,port", "Port to run on", cxxopts::value<int>()->default_value("5000"))
-        ("f,fps", "How many times to attempt to communicate with server per second", cxxopts::value<int>()->default_value("0"))
+        ("f,fps", "Target update rate in Hz (default 1000 UDP / 60 TCP)", cxxopts::value<int>()->default_value("0"))
         ("m,mode", "Operational Mode: 1: Xbox360 Emulation, 2: DS4 Emulation", cxxopts::value<int>()->default_value("1"))
         ("t,tcp", "Use TCP protocol", cxxopts::value<bool>()->implicit_value("true"))
         ("u,udp", "Use UDP protocol", cxxopts::value<bool>()->implicit_value("true"))
@@ -97,7 +97,7 @@ Arguments parse_arguments(int argc, char* argv[]) {
     args.tcp = result["tcp"].as<bool>();
 
     args.udp = args.tcp ? false : true;
-    if (args.fps == 0) args.fps = (args.udp ?  80 : 60); // default 80fps for udp, 60/tcp
+    if (args.fps <= 0) args.fps = (args.udp ? 1000 : 60); // default 1000fps for udp, 60/tcp
 
     return args;
 }

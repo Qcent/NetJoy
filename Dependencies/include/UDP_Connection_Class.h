@@ -474,7 +474,11 @@ int UDPConnection::establish_connection(const std::string& servAddress, int PORT
 }
 
 int UDPConnection::get_available_data_size() {
-    return 0;
+    // For UDP, FIONREAD reports the size of the next queued datagram (0 if none).
+    if (udpSocket == INVALID_SOCKET) return 0;
+    u_long availableBytes = 0;
+    if (ioctlsocket(udpSocket, FIONREAD, &availableBytes) != 0) return 0;
+    return static_cast<int>(availableBytes);
 }
 
 int UDPConnection::receive_null_data(int count) {
