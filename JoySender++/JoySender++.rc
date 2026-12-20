@@ -1,4 +1,4 @@
-// Microsoft Visual C++ generated resource script.
+﻿// Microsoft Visual C++ generated resource script.
 //
 #include "resource.h"
 
@@ -81,7 +81,7 @@ BEGIN
             VALUE "FileDescription", "JoySender++"
             VALUE "FileVersion", "3.0.7.2"
             VALUE "InternalName", "JoySender++"
-            VALUE "LegalCopyright", "Copyright (C) 2025 Quinnco. Enterprises"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Quinnco. Enterprises"
             VALUE "OriginalFilename", "JoySender++.exe"
             VALUE "ProductName", "JoySender++"
             VALUE "ProductVersion", "3.0.7.2"

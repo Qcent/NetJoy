@@ -1,6 +1,6 @@
 ﻿/*
 
-Copyright (c) 2024 Dave Quinn <qcent@yahoo.com>
+Copyright (c) 2026 Dave Quinn <qcent@yahoo.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -40,7 +40,7 @@ wchar_t JoySendMain_Backdrop[1554] = LR"(     ,_________________________________
    ++                                                               ++   
    ||                                                               ||   
    ++                                                               ++   
-   ||      (Q) Quit                               © Quinnco. 2025   ||   
+   ||      (Q) Quit                               © Quinnco. 2026   ||   
    \.--.      .--.      .--.      .--.      .--.      .--.      .--.,/   
 -{::::::.\::::::::.\::::::::.\::::::::.\::::::::.\::::::::.\:::::::::::}-
    '      `--'      `--'      `--'      `--'      `--'      `--'     `   )";
@@ -106,7 +106,7 @@ wchar_t JoyRecvMain_Backdrop[1554] = LR"(     /= = = = = = = = = = = = = = = = =
    ||                                                               ||   
    ||                                                               ||   
    ||                                                               ||   
-   ||      (Q) Quit                               © Quinnco. 2025   ||   
+   ||      (Q) Quit                               © Quinnco. 2026   ||   
    \.--.      .--.      .--.      .--.      .--.      .--.      .--../   
 -{::::::.\::::::::.\::::::::.\::::::::.\::::::::.\::::::::.\::::::::.::}-
    '      `--'      `--'      `--'      `--'      `--'      `--'     `   )";

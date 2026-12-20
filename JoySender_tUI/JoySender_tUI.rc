@@ -1,4 +1,4 @@
-// Microsoft Visual C++ generated resource script.
+﻿// Microsoft Visual C++ generated resource script.
 //
 #include "resource.h"
 
@@ -81,7 +81,7 @@ BEGIN
             VALUE "FileDescription", "JoySender++ tUI"
             VALUE "FileVersion", "3.0.7.2"
             VALUE "InternalName", "JoySender++ tUI"
-            VALUE "LegalCopyright", "Copyright (C) 2025 Quinnco. Enterprises"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Quinnco. Enterprises"
             VALUE "OriginalFilename", "JoySender_tUI.exe"
             VALUE "ProductName", "JoySender++ tUI"
             VALUE "ProductVersion", "3.0.7.2"

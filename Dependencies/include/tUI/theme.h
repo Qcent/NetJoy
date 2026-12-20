@@ -1,5 +1,5 @@
 ﻿/*
-Copyright (c) 2024 Dave Quinn <qcent@yahoo.com>
+Copyright (c) 2026 Dave Quinn <qcent@yahoo.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -807,13 +807,13 @@ void tUI_DRAW_BG_AND_BUTTONS() {
         }
 
         setCursorPosition(50, 17);
-        std::wcout << L"©░Quinnco.░2025";
+        std::wcout << L"©░Quinnco.░2026";
     }
 
     if (!cheer && HOLIDAY_FLAG) {
         tUI_DRAW_HOLIDAY_IMAGES();
         setCursorPosition(50, 17);
-        std::wcout << L"© Quinnco. 2025";
+        std::wcout << L"© Quinnco. 2026";
     }
 
     g_screen.DrawButtons();
