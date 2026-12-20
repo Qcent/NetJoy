@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <ViGEm/Client.h>
 #include <csignal>
 #include <conio.h>

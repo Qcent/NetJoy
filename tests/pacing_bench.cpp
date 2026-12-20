@@ -1,4 +1,4 @@
-// Benchmarks FramePacer: verifies the sender loop can hold a 1000 Hz target.
+﻿// Benchmarks FramePacer: verifies the sender loop can hold a 1000 Hz target.
 // Build (x64 Native Tools prompt): cl /O2 /EHsc /std:c++17 /I..\Dependencies\include pacing_bench.cpp
 #include "Pacing.hpp"
 

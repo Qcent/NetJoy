@@ -1,4 +1,4 @@
-/*
+﻿/*
 
 Copyright (c) 2026 Dave Quinn <qcent@yahoo.com>
 

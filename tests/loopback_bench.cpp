@@ -1,4 +1,4 @@
-// Loopback benchmark against a real JoyReceiver++ process.
+﻿// Loopback benchmark against a real JoyReceiver++ process.
 //
 // Performs the same UDP handshake as JoySender, then streams XUSB reports at a
 // configurable rate (default 1000 Hz) while counting feedback packets and (when
