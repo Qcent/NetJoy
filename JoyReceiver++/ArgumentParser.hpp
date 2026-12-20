@@ -30,6 +30,7 @@ struct Arguments {
     int port = 5000;
     bool tcp = false;
     bool udp = false;
+    bool nowan = false;
 #ifndef NetJoyTUI
     bool latency = true;
 #endif
@@ -47,6 +48,7 @@ Arguments parse_arguments(int argc, char* argv[]) {
         ("p,port", "Port to run on", cxxopts::value<int>()->default_value("5000"))
         ("t,tcp", "Use TCP protocol", cxxopts::value<bool>()->implicit_value("true"))
         ("u,udp", "Use UDP protocol", cxxopts::value<bool>()->implicit_value("true"))
+        ("w,nowan", "Do not resolve WAN ip", cxxopts::value<bool>()->implicit_value("true"))
 #ifndef NetJoyTUI
         ("l,latency", "Show latency output", cxxopts::value<bool>()->implicit_value("true"))
 #endif
@@ -68,6 +70,7 @@ Arguments parse_arguments(int argc, char* argv[]) {
     }
 
     args.port = result["port"].as<int>();
+    args.nowan = result["nowan"].as<bool>();
     args.udp = result["udp"].as<bool>();
     args.tcp = result["tcp"].as<bool>();
     args.udp = args.tcp ? false : true;

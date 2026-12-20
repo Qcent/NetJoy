@@ -270,8 +270,22 @@ void REDRAW_CX_TEXT() {
     wprintf_s(L" %d %s ", *(int*)feedbackData, (UDP_COMMUNICATION ? L"UDP" : L"TCP"));
 
     setTextColor(fullColorSchemes[g_currentColorScheme].menuColors.col1);
-    setCursorPosition(28, 11);
-    wprintf_s(L" %S ", localIP.c_str());
+    
+    // output multiple LAN ips (9 max)
+    {
+        constexpr int MAX_LAN_IPS = 9;
+        int lanStartY = (localIPs.size() > 6 ? 10 : 11);
+        setCursorPosition(28, lanStartY);
+        for (size_t i = 0; i < std::min((size_t)MAX_LAN_IPS, localIPs.size()); ++i) {
+            if (i == 3 || i == 6) {
+                std::wcout << L"\n";
+                setCursorPosition(28, ++lanStartY);
+            }
+            else if (i > 0) std::wcout << L"\033[1C"; // move right 1 character
+
+            wprintf_s(L" %S ", localIPs[i].c_str());
+        }
+    }
 
     setTextColor(fullColorSchemes[g_currentColorScheme].menuColors.col3);
     setCursorPosition(28, 13);

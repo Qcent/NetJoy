@@ -71,7 +71,14 @@ int main(int argc, char* argv[]) {
     // Make Connection -> Receive Input Loop
     while (!APP_KILLED) {
         std::cout << "Waiting for Connection on port : " << args.port << (args.udp ? " UDP" : " TCP")
-            << "\n\t\t LAN : " << localIP << "\n\t\t WAN : " << externalIP << std::endl;
+            << "\n\t\t LAN : ";
+        // output multiple LAN ips
+        for (size_t i = 0; i < localIPs.size(); ++i) {
+            if (i > 0) std::cout << ", ";
+            std::cout << localIPs[i];
+        }
+            
+        std::cout << "\n\t\t WAN : " << externalIP << std::endl;
 
         // Await Connection in Non Blocking Mode
         JOYRECEIVER_CONSOLE_AWAIT_CONNECTION();

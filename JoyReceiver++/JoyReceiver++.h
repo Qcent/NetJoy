@@ -95,7 +95,7 @@ int op_mode = 0; \
 int client_timing = 0; \
 int fps_report_frames = 0; \
 std::string externalIP; \
-std::string localIP; \
+std::vector<std::string> localIPs;\
 std::string fpsOutput; \
 char connectionIP[INET_ADDRSTRLEN];
  
@@ -113,8 +113,8 @@ if (!VIGEM_SUCCESS(vigemErr)){ \
 }
 
 #define JOYRECEIVER_DETERMINE_IPS_START_SERVER() \
-externalIP = server.get_external_ip(); \
-localIP = server.get_local_ip(); \
+externalIP = args.nowan ? "UNRESOLVED" : server.get_external_ip(); \
+localIPs = server.get_local_ips(); \
 server.set_silence(true); \
 server.start_as_server(args.port); 
 

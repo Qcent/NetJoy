@@ -50,6 +50,7 @@ class NetworkConnection {
 
         // Common network interface
         virtual std::string get_local_ip() = 0;
+        virtual std::vector<std::string> get_local_ips() = 0;
         virtual std::string get_external_ip() = 0;
         virtual void set_silence(bool) = 0;
         virtual int set_server_blocking(bool) = 0;
@@ -73,6 +74,7 @@ class NetworkConnection {
         explicit Model(Args&&... args) : impl(std::forward<Args>(args)...) {}
 
         std::string get_local_ip() override { return impl.get_local_ip(); }
+        std::vector<std::string> get_local_ips() override { return impl.get_local_ips(); }
         std::string get_external_ip() override { 
 #if DEVTEST
             return "DISABLED";
@@ -97,6 +99,7 @@ class NetworkConnection {
 
     struct _Uninitialized : Concept {
         std::string get_local_ip() override { return "Uninitialized"; }
+        std::vector<std::string> get_local_ips() override { return  {}; }
         std::string get_external_ip() override { return "Uninitialized"; }
         void set_silence(bool) override {}
         int set_server_blocking(bool) override { return -1; }
@@ -140,6 +143,7 @@ public:
 
     // Forward all calls
     std::string get_local_ip() { return self->get_local_ip(); }
+    std::vector<std::string> get_local_ips() { return self->get_local_ips(); }
     std::string get_external_ip() { return self->get_external_ip(); }
     void set_silence(bool s) { self->set_silence(s); }
     int set_server_blocking(bool b = true) { return self->set_server_blocking(b); }
