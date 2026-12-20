@@ -33,14 +33,7 @@ console con(consoleWidth, consoleHeight);
 int main(int argc, char* argv[]) {
     JOYRECEIVER_INIT_VARIABLES();
 
-    auto do_fps_counting = [&fps_counter](int report_frequency = 100) {
-        if (fps_counter.increment_frame_count() >= std::max(1, report_frequency)) {
-            double fps = fps_counter.get_fps();
-            fps_counter.reset();
-            return formatDecimalString(std::to_string(fps), 2);
-        }
-        return std::string();
-        };
+    tUI_FPS_FUNCTION();
 
     // Register the signal handler
     std::signal(SIGINT, signalHandler);
@@ -84,7 +77,7 @@ int main(int argc, char* argv[]) {
             break;
         }
 
-        JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(buffer, bytesReceived, client_timing, op_mode, expectedFrameDelay);
+        JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(buffer, bytesReceived, client_timing, op_mode, fps_report_frames);
         if (op_mode == -1) break;
         g_mode = op_mode;
         JOYRECEIVER_PLUGIN_VIGEM_CONTROLLER();
@@ -220,13 +213,12 @@ int main(int argc, char* argv[]) {
             }
 
             // FPS output
-            fpsOutput = do_fps_counting(client_timing);
-            if (!fpsOutput.empty()) {
-                swprintf(fpsPointer, 8, L" %S   ", fpsOutput.c_str());
-                fpsMsg.SetText(fpsPointer);
+            do_fps_counting(fps_report_frames);
+            if (newFPS && process_ui) {
                 // don't draw to screen if in theme selector/editor
                 if (theme_mtx.try_lock()) {
                     fpsMsg.Draw();
+                    newFPS = false;
                     theme_mtx.unlock();
                 }
             }

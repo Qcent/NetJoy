@@ -42,19 +42,11 @@ int joySendertUI(Arguments& args) {
     FPSCounter fps_counter;
     FramePacer pacer;
     const double loop_delay = args.fps > 0 ? 1000.0 / args.fps : 0.0;
-    const int fps_report_frames = args.fps > 0 ? args.fps : 1000;
-    std::string fpsOutput;
-    auto do_fps_counting = [&fps_counter](int report_frequency = 30) {
-        fps_counter.increment_frame_count();
-        if (fps_counter.get_frame_count() >= report_frequency) {
-            double fps = fps_counter.get_fps();
-            fps_counter.reset();
-            return formatDecimalString(std::to_string(fps), 2);
-        }
-        return std::string();
-    };
-    
+    const int fps_report_frames = args.fps > 0 ? args.fps / 2 : 80 / 2;
     g_mode = args.mode;
+
+    tUI_FPS_FUNCTION();    
+    
     JOYSENDER_tUI_INIT_UI();
     
     // User or Auto Select Gamepad
@@ -123,6 +115,8 @@ int joySendertUI(Arguments& args) {
             JOYSENDER_tUI_CX_HANDSHAKE();
             // Set up g_screen for main connection loop
             tUI_BUILD_MAIN_LOOP(args);
+            //wprintf(fpsPointer, 8, L" --.-- ", fpsOutput.c_str());
+            //fpsMsg.SetText(fpsPointer);
         }
 
         if (inConnection && OLDMAP_FLAG == true) {
@@ -144,7 +138,7 @@ int joySendertUI(Arguments& args) {
             if (process_ui) next_ui_frame = frame_now + tUI_FRAME_INTERVAL;
 
             // ignore user input if in theme selector/editor
-            if (theme_mtx.try_lock() && !(g_status & EDIT_THEME_f)) {
+            if (!(g_status & EDIT_THEME_f && theme_mtx.try_lock())) {
                 theme_mtx.unlock();
                 if (process_ui) {
                     screenLoop(g_screen);
@@ -170,7 +164,7 @@ int joySendertUI(Arguments& args) {
                     }
                 }
             }
-
+            
             if (RESTART_FLAG || APP_KILLED) {
                 inConnection = false;
                 break;
@@ -245,15 +239,13 @@ int joySendertUI(Arguments& args) {
             processFeedbackBuffer((byte*)&buffer, activeGamepad, args.mode);
             */
 
-            // calculate timing
-            fpsOutput = do_fps_counting(fps_report_frames);
-            if (!fpsOutput.empty() && process_ui) {
-                //updateFPS(g_converter.from_bytes(fpsOutput + "   ").c_str(), 8);
-                swprintf(fpsPointer, 8, L" %S   ",fpsOutput.c_str());
-                fpsMsg.SetText(fpsPointer);
+            // FPS output
+            do_fps_counting(fps_report_frames);
+            if (newFPS && process_ui) {
                 // don't draw to screen if in theme selector/editor
                 if (theme_mtx.try_lock()) {
                     fpsMsg.Draw();
+                    newFPS = false;
                     theme_mtx.unlock();
                 }
             }

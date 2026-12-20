@@ -41,7 +41,7 @@ static void overwriteLatency(const std::string& text) {
 
 int main(int argc, char* argv[]) {
     JOYRECEIVER_INIT_VARIABLES();
-
+    
     // Set Version into window title
     wchar_t winTitle[30] = { 0 };
     wcscpy_s(winTitle, L"JoyReceiver++ ");
@@ -55,26 +55,8 @@ int main(int argc, char* argv[]) {
     DetermineConsoleMode(inMode, outMode);
     SetConsoleMode(console, inMode & ~ENABLE_QUICK_EDIT_MODE);
 
-    auto do_fps_counting = [&fps_counter](int report_frequency = 100) {
-        fps_counter.increment_frame_count();
-        if (fps_counter.get_frame_count() >= (std::max)(1, report_frequency)) {
-            double fps = fps_counter.get_fps();
-            fps_counter.reset();
-            return formatDecimalString(std::to_string(fps), 2);
-        }
-        return std::string();
-        };
-    double latencyOutput;
-    auto do_latency_timing = [&latencyTimer]() {
-        latencyTimer.increment_frame_count();
-        double elapsedTime = latencyTimer.get_elapsed_time();
-        if (elapsedTime >= 0.1) { // ~10 updates/sec regardless of loop rate
-            double avgFrameTime = elapsedTime / latencyTimer.get_frame_count();
-            latencyTimer.reset();
-            return avgFrameTime;
-        }
-        return 0.0;
-    };
+    // Macro for shared functions: do_fps_counting() and do_latency_timing()
+    CONSOLE_FPS_N_LATENCY_FUNCTIONS();
 
     // Register the signal handler
     std::signal(SIGINT, signalHandler);
@@ -103,7 +85,7 @@ int main(int argc, char* argv[]) {
             break;
         }
         
-        JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(buffer, bytesReceived, client_timing, op_mode, expectedFrameDelay);
+        JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(buffer, bytesReceived, client_timing, op_mode, fps_report_frames);
         if (op_mode == -1) break;
         std::cout << "<< Connection (" << connectionIP << ") Received >> \r\n";
         std::cout << "  Emulating " << ((op_mode == 2) ? "DS4" : "XBOX") << " Controller @ " << client_timing << "fps" << std::endl;
@@ -191,13 +173,15 @@ int main(int argc, char* argv[]) {
 
             // FPS output
             if (args.latency) {
-                fpsOutput = do_fps_counting(client_timing);
+                fpsOutput = do_fps_counting(fps_report_frames);
                 if (!fpsOutput.empty()) {
                     overwriteFPS("FPS: " + fpsOutput);
                 }
                 latencyOutput = do_latency_timing();
-                if (latencyOutput) {
-                    overwriteLatency("Latency: " + formatDecimalString(std::to_string(((latencyOutput * 1000) - expectedFrameDelay) / 2), 5) + " ms    ");
+                if (latencyOutput > 0.0) {
+                    double latencyMs = max(0.0, (latencyOutput - (1.0 / client_timing)) * 500.0);
+                    sprintf(latencyBuffer, "Latency: %.5f ms ", latencyMs);
+                    overwriteLatency(latencyBuffer);
                 }
             }
         }

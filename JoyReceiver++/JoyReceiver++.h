@@ -93,7 +93,7 @@ int bytesReceived = 0; \
 int reportsSkipped = 0; \
 int op_mode = 0; \
 int client_timing = 0; \
-double expectedFrameDelay = 0; \
+int fps_report_frames = 0; \
 std::string externalIP; \
 std::string localIP; \
 std::string fpsOutput; \
@@ -158,12 +158,12 @@ server.start_as_server(args.port);
     } \
 }
 
-void JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(const char* buffer, const int bytesReceived, int& client_timing, int& op_mode, double& expectedFrameDelay){
+void JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(const char* buffer, const int bytesReceived, int& client_timing, int& op_mode, int& fps_report_frames){
     try {
         std::vector<std::string> split_settings = split(std::string(buffer, bytesReceived), ':');
         client_timing = std::stoi(split_settings[0]);
         op_mode = (split_settings.size() > 1) ? std::stoi(split_settings[1]) : 0;
-        expectedFrameDelay = 1000.0 / client_timing;
+        fps_report_frames = client_timing / 2;
     }
     catch (...) {
         std::cerr << "\r\n<< Illegal connection attempted: program exiting >>" << std::endl;

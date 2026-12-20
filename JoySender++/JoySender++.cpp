@@ -58,29 +58,12 @@ int joySender(Arguments& args) {
     FPSCounter fps_counter;
     FPSCounter latencyTimer;
     std::string fpsOutput;
+
     FramePacer pacer;
     const double loop_delay = args.fps > 0 ? 1000.0 / args.fps : 0.0;
-    const int fps_report_frames = args.fps > 0 ? args.fps : 80;
-    auto do_fps_counting = [&fps_counter](int report_frequency = 30) {
-        fps_counter.increment_frame_count();
-        if (fps_counter.get_frame_count() >= report_frequency) {
-            double fps = fps_counter.get_fps();
-            fps_counter.reset();
-            return "FPS: " + formatDecimalString(std::to_string(fps), 2);
-        }
-        return std::string();
-    };
-    double latencyOutput = 0.0;
-    auto do_latency_timing = [&latencyTimer]() {
-        latencyTimer.increment_frame_count();
-        double elapsedTime = latencyTimer.get_elapsed_time();
-        if (elapsedTime >= 0.1) { // ~10 updates/sec regardless of loop rate
-            double avgFrameTime = elapsedTime / latencyTimer.get_frame_count();
-            latencyTimer.reset();
-            return avgFrameTime;
-        }
-        return 0.0;
-    };
+    const int fps_report_frames = args.fps > 0 ? args.fps/2 : 80/2;
+   
+    CONSOLE_FPS_N_LATENCY_FUNCTIONS();
 
     //##########################################################################
     // User or auto select gamepad 
@@ -230,15 +213,17 @@ int joySender(Arguments& args) {
             }
 
             // ###################################
-            // let's calculate some timing
+            // Fps Output
             fpsOutput = do_fps_counting(fps_report_frames);
             if (args.latency) {
                 if (!fpsOutput.empty()) {
-                    overwriteFPS(fpsOutput + " fps  ");
+                    overwriteFPS("FPS: " + fpsOutput);
                 }
                 latencyOutput = do_latency_timing();
-                if (latencyOutput) {
-                    overwriteLatency("Latency: " + formatDecimalString(std::to_string(((latencyOutput*1000) - loop_delay) / 2), 5) + " ms  ");
+                if (latencyOutput > 0.0) {
+                    double latencyMs = std::max(0.0, ((latencyOutput * 1000.0) - loop_delay) / 2.0);
+                    sprintf(latencyBuffer, "Latency: %.5f ms ", latencyMs);
+                    overwriteLatency(latencyBuffer);
                 }
             }
             // ###################################
