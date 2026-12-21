@@ -395,7 +395,8 @@ void JOYSENDER_OPMODE_INIT(SDLJoystickData& activeGamepad, Arguments& args, int&
             g_outputText += "Mode Activated : ";
             g_outputText += (NxPro.info.usbPowered ? "| USB |" : "| Wireless |");
             if (extReport) g_outputText += " Rumble On | "; // no good check for rumble implemented, but never fails
-            g_outputText += "\r\n";
+            g_outputText += "@ " + std::to_string(args.fps);
+            g_outputText += "fps \r\n";
 #endif
 
 
@@ -435,7 +436,8 @@ void JOYSENDER_OPMODE_INIT(SDLJoystickData& activeGamepad, Arguments& args, int&
                 if (ds4DataOffset == DS4_VIA_BT) { g_outputText += "| Wireless |"; }
                 else if (ds4DataOffset == DS4_VIA_USB) { g_outputText += "| USB |"; }
                 if (allGood) g_outputText += " Rumble On | ";
-                g_outputText += "\r\n";
+                g_outputText += "@ " + std::to_string(args.fps);
+                g_outputText += "fps \r\n";
 #endif
 
                 // Rumble the Controller
@@ -469,7 +471,8 @@ void JOYSENDER_OPMODE_INIT(SDLJoystickData& activeGamepad, Arguments& args, int&
 #ifdef NetJoyTUI
         uiOpenOrCreateMapping(activeGamepad);        
 #else
-        g_outputText = "XBOX Mode Activated\r\n";
+        g_outputText = "XBOX Mode Activated @ " + std::to_string(args.fps);
+        g_outputText += "fps \r\n";
         OpenOrCreateMapping(activeGamepad);
 #endif
 
