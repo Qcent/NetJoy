@@ -138,7 +138,7 @@ int joySendertUI(Arguments& args) {
             if (process_ui) next_ui_frame = frame_now + tUI_FRAME_INTERVAL;
 
             // ignore user input if in theme selector/editor
-            if (!(g_status & EDIT_THEME_f && theme_mtx.try_lock())) {
+            if (!(g_status & EDIT_THEME_f) && theme_mtx.try_lock()) {
                 theme_mtx.unlock();
                 if (process_ui) {
                     screenLoop(g_screen);
