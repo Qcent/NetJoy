@@ -41,6 +41,7 @@
 *.vcxproj.user
 
 # Other Directories
+tests/
 JoyReceiver++/JoyReceiver++/
 JoyReceiver++/x64
 JoyReceiver++/Release
