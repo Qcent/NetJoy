@@ -41,7 +41,7 @@ static void overwriteLatency(const std::string& text) {
 
 int main(int argc, char* argv[]) {
     JOYRECEIVER_INIT_VARIABLES();
-
+    
     // Set Version into window title
     wchar_t winTitle[30] = { 0 };
     wcscpy_s(winTitle, L"JoyReceiver++ ");
@@ -55,23 +55,8 @@ int main(int argc, char* argv[]) {
     DetermineConsoleMode(inMode, outMode);
     SetConsoleMode(console, inMode & ~ENABLE_QUICK_EDIT_MODE);
 
-    auto do_fps_counting = [&fps_counter](int report_frequency = 30) {
-        if (fps_counter.increment_frame_count() >= report_frequency) {
-            double fps = fps_counter.get_fps();
-            fps_counter.reset();
-            return formatDecimalString(std::to_string(fps), 2);
-        }
-        return std::string();
-        };
-    double latencyOutput;
-    auto do_latency_timing = [&latencyTimer](int report_frequency = 25) {
-        if (latencyTimer.increment_frame_count() >= report_frequency) {
-            double elapsedTime = latencyTimer.get_elapsed_time();
-            latencyTimer.reset();
-            return elapsedTime / report_frequency;
-        }
-        return 0.0;
-    };
+    // Macro for shared functions: do_fps_counting() and do_latency_timing()
+    CONSOLE_FPS_N_LATENCY_FUNCTIONS();
 
     // Register the signal handler
     std::signal(SIGINT, signalHandler);
@@ -86,7 +71,14 @@ int main(int argc, char* argv[]) {
     // Make Connection -> Receive Input Loop
     while (!APP_KILLED) {
         std::cout << "Waiting for Connection on port : " << args.port << (args.udp ? " UDP" : " TCP")
-            << "\n\t\t LAN : " << localIP << "\n\t\t WAN : " << externalIP << std::endl;
+            << "\n\t\t LAN : ";
+        // output multiple LAN ips
+        for (size_t i = 0; i < localIPs.size(); ++i) {
+            if (i > 0) std::cout << ", ";
+            std::cout << localIPs[i];
+        }
+            
+        std::cout << "\n\t\t WAN : " << externalIP << std::endl;
 
         // Await Connection in Non Blocking Mode
         JOYRECEIVER_CONSOLE_AWAIT_CONNECTION();
@@ -100,7 +92,7 @@ int main(int argc, char* argv[]) {
             break;
         }
         
-        JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(buffer, bytesReceived, client_timing, op_mode, expectedFrameDelay);
+        JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(buffer, bytesReceived, client_timing, op_mode, fps_report_frames);
         if (op_mode == -1) break;
         std::cout << "<< Connection (" << connectionIP << ") Received >> \r\n";
         std::cout << "  Emulating " << ((op_mode == 2) ? "DS4" : "XBOX") << " Controller @ " << client_timing << "fps" << std::endl;
@@ -116,7 +108,9 @@ int main(int argc, char* argv[]) {
         // Prep UI for loop
         std::cout << std::endl << std::endl;
         fps_counter.reset();
+        latencyTimer.reset();
         buffer_size = ((op_mode == 2) ? DS4_REPORT_NETWORK_DATA_SIZE : XBOX_REPORT_NETWORK_DATA_SIZE);
+        const int rx_size = UDP_COMMUNICATION ? (std::max)(buffer_size, (int)sizeof(UDPConnection::SIGPacket)) : buffer_size;
 
         memset(feedBackComp, 0, sizeof(feedBackComp));
         memset(feedbackData, 0, sizeof(feedbackData));
@@ -126,15 +120,28 @@ int main(int argc, char* argv[]) {
             //*****************************
             // Receive joystick input from client to the buffer
             receive:
-            bytesReceived = server.receive_data(buffer, buffer_size);
+            bytesReceived = server.receive_data(buffer, rx_size);
             if (bytesReceived < 1) {
                 break;
             }
-            if (bytesReceived == sizeof(UDPConnection::SIGPacket)) {
+            if (bytesReceived == (int)sizeof(UDPConnection::SIGPacket)) {
                 JOYRECEIVER_PROCESS_SIGNAL_PACKET();
             }
             if (bytesReceived != buffer_size) {
                 JOYRECEIVER_GET_COMPLETE_PACKET();
+            }
+
+            if (UDP_COMMUNICATION) {
+                // If newer input datagrams are already queued (burst, or we briefly
+                // fell behind), skip straight to the newest complete report instead
+                // of replaying stale ones and adding latency. Non-report packets
+                // (signals) are left for the next loop iteration.
+                while (server.get_available_data_size() == buffer_size) {
+                    int nextBytes = server.receive_data(buffer, rx_size);
+                    if (nextBytes != buffer_size) break;
+                    bytesReceived = nextBytes;
+                    ++reportsSkipped;
+                }
             }
 
             //******************************
@@ -173,13 +180,15 @@ int main(int argc, char* argv[]) {
 
             // FPS output
             if (args.latency) {
-                fpsOutput = do_fps_counting(client_timing);
+                fpsOutput = do_fps_counting(fps_report_frames);
                 if (!fpsOutput.empty()) {
                     overwriteFPS("FPS: " + fpsOutput);
                 }
                 latencyOutput = do_latency_timing();
-                if (latencyOutput) {
-                    overwriteLatency("Latency: " + formatDecimalString(std::to_string(((latencyOutput * 1000) - expectedFrameDelay) / 2), 5) + " ms    ");
+                if (latencyOutput > 0.0) {
+                    double latencyMs = max(0.0, (latencyOutput - (1.0 / client_timing)) * 500.0);
+                    sprintf(latencyBuffer, "Latency: %.5f ms ", latencyMs);
+                    overwriteLatency(latencyBuffer);
                 }
             }
         }

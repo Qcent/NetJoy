@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 /* Simple C library for querying your IP address using http://ident.me
  *
  * Copyright (c) 2015-2022  Joachim Wiberg <troglobit@gmail.com> // ipify

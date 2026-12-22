@@ -38,6 +38,7 @@
 # Other Data
 *.json
 *.theme
+*.vcxproj.user
 
 # Other Directories
 JoyReceiver++/JoyReceiver++/
@@ -55,4 +56,3 @@ JoySender_tUI/x64
 JoySender_tUI/Release
 JoySender_tUI/Debug
 /JoySender_tUI/ARM/Release
-/JoySender++/JoySender++.vcxproj.user

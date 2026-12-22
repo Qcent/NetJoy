@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <ViGEm/Client.h>
 #include <csignal>
 #include <conio.h>
@@ -9,7 +9,7 @@
 #pragma comment(lib, "VIGEmClient.lib")
 
 constexpr auto APP_NAME = "NetJoy";
-#define APP_VERSION_NUM     L"3.0.7.2"
+#define APP_VERSION_NUM     L"3.1.0.0"
 volatile sig_atomic_t APP_KILLED = 0;
 std::mutex mtx;
 char feedbackData[5] = { 0 }; // For sending rumble data back to joySender
@@ -90,11 +90,12 @@ char feedBackComp[5] = { 0 }; \
 char buffer[64] = { 0 }; \
 int buffer_size = sizeof(buffer); \
 int bytesReceived = 0; \
+int reportsSkipped = 0; \
 int op_mode = 0; \
 int client_timing = 0; \
-double expectedFrameDelay = 0; \
+int fps_report_frames = 0; \
 std::string externalIP; \
-std::string localIP; \
+std::vector<std::string> localIPs;\
 std::string fpsOutput; \
 char connectionIP[INET_ADDRSTRLEN];
  
@@ -112,8 +113,8 @@ if (!VIGEM_SUCCESS(vigemErr)){ \
 }
 
 #define JOYRECEIVER_DETERMINE_IPS_START_SERVER() \
-externalIP = server.get_external_ip(); \
-localIP = server.get_local_ip(); \
+externalIP = args.nowan ? "UNRESOLVED" : server.get_external_ip(); \
+localIPs = server.get_local_ips(); \
 server.set_silence(true); \
 server.start_as_server(args.port); 
 
@@ -157,12 +158,12 @@ server.start_as_server(args.port);
     } \
 }
 
-void JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(const char* buffer, const int bytesReceived, int& client_timing, int& op_mode, double& expectedFrameDelay){
+void JOYRECEIVER_GET_MODE_AND_TIMING_FROM_BUFFER(const char* buffer, const int bytesReceived, int& client_timing, int& op_mode, int& fps_report_frames){
     try {
         std::vector<std::string> split_settings = split(std::string(buffer, bytesReceived), ':');
         client_timing = std::stoi(split_settings[0]);
         op_mode = (split_settings.size() > 1) ? std::stoi(split_settings[1]) : 0;
-        expectedFrameDelay = 1000.0 / client_timing;
+        fps_report_frames = client_timing / 2;
     }
     catch (...) {
         std::cerr << "\r\n<< Illegal connection attempted: program exiting >>" << std::endl;

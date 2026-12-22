@@ -1,4 +1,4 @@
-//
+﻿//
 // Basic instrumentation profiler by Cherno ( https://gist.github.com/TheCherno ) Nov, 2019
 // Streamlined by Dave Churchill ( https://gist.github.com/davechurchill ) Jan, 2020
 // 

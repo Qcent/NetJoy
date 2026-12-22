@@ -58,37 +58,12 @@ int joySender(Arguments& args) {
     FPSCounter fps_counter;
     FPSCounter latencyTimer;
     std::string fpsOutput;
-    double loop_delay = 0.0;
-    auto do_fps_counting = [&fps_counter, &args, &loop_delay](int report_frequency = 30) {
-        // set up some static doubles we will use each frame
-        static double averageFrameTime_ms, fps, target_sleep = 1000 / (args.fps);
 
-        int count = fps_counter.increment_frame_count();
-
-        // determine how long to sleep to limit frame rate
-        averageFrameTime_ms = (fps_counter.get_elapsed_time() / count) * 1000;
-        fps = fps_counter.get_fps();
-        if (fps < args.fps)
-            loop_delay = target_sleep - averageFrameTime_ms;
-        else
-            loop_delay = target_sleep;
-    
-        // output fps to caller
-        if (count >= report_frequency) {
-            fps_counter.reset();
-            return "FPS: " + formatDecimalString(std::to_string(fps), 2);
-        }
-        return std::string();
-    };
-    double latencyOutput = 0.0;
-    auto do_latency_timing = [&latencyTimer](int report_frequency = 25) {
-        if (latencyTimer.increment_frame_count() >= report_frequency) {
-            double elapsedTime = latencyTimer.get_elapsed_time();
-            latencyTimer.reset();
-            return elapsedTime / report_frequency; // average time per frame
-        }
-        return 0.0;
-};
+    FramePacer pacer;
+    const double loop_delay = args.fps > 0 ? 1000.0 / args.fps : 0.0;
+    const int fps_report_frames = args.fps > 0 ? args.fps/2 : 80/2;
+   
+    CONSOLE_FPS_N_LATENCY_FUNCTIONS();
 
     //##########################################################################
     // User or auto select gamepad 
@@ -194,6 +169,9 @@ int joySender(Arguments& args) {
         // *****************\\
         // Connection loop   ||
         fps_counter.reset();
+        latencyTimer.reset();
+        pacer.set_rate(args.fps);
+        pacer.reset();
         while (inConnection){
             // Shift + R will Reset program allowing joystick reconnection / selection
             // Shift + M will reMap all buttons on an SDL device
@@ -235,15 +213,17 @@ int joySender(Arguments& args) {
             }
 
             // ###################################
-            // let's calculate some timing
-            fpsOutput = do_fps_counting(args.fps);
+            // Fps Output
+            fpsOutput = do_fps_counting(fps_report_frames);
             if (args.latency) {
                 if (!fpsOutput.empty()) {
-                    overwriteFPS(fpsOutput + " fps  ");
+                    overwriteFPS("FPS: " + fpsOutput);
                 }
                 latencyOutput = do_latency_timing();
-                if (latencyOutput) {
-                    overwriteLatency("Latency: " + formatDecimalString(std::to_string(((latencyOutput*1000) - loop_delay) / 2), 5) + " ms  ");
+                if (latencyOutput > 0.0) {
+                    double latencyMs = std::max(0.0, ((latencyOutput * 1000.0) - loop_delay) / 2.0);
+                    sprintf(latencyBuffer, "Latency: %.5f ms ", latencyMs);
+                    overwriteLatency(latencyBuffer);
                 }
             }
             // ###################################
@@ -281,8 +261,8 @@ int joySender(Arguments& args) {
             processFeedbackBuffer((byte*)&buffer, activeGamepad, args.mode);
             */
 
-            // Sleep to yield thread
-            Sleep(loop_delay > 0 ? loop_delay : 0);
+            // Pace the loop to the configured update rate (high resolution, deadline based)
+            pacer.wait_next();
             if (args.mode == 2) {
                 // make sure we get a recent report
                 DS4manager.Flush();
@@ -342,6 +322,7 @@ int main(int argc, char **argv)
 {
     Arguments args = parse_arguments(argc, argv);
     UDP_COMMUNICATION = args.udp;
+    TimerResolutionScope timerResolution(1);
 
     // Register the signal handler function
     std::signal(SIGINT, signalHandler);

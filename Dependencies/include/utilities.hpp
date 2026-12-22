@@ -1,4 +1,4 @@
-/*
+﻿/*
 Copyright (c) 2025 Dave Quinn <qcent@yahoo.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -37,6 +37,31 @@ THE SOFTWARE.
 struct Vec3 {
     double x, y, z;
 };
+
+
+#define CONSOLE_FPS_N_LATENCY_FUNCTIONS() \
+    auto do_fps_counting = [&fps_counter](int report_frequency = 100) {\
+        fps_counter.increment_frame_count();\
+        if (fps_counter.get_frame_count() >= (std::max)(1, report_frequency)) {\
+            double fps = fps_counter.get_fps();\
+            fps_counter.reset();\
+            return formatDecimalString(std::to_string(fps), 2);\
+        }\
+        return std::string();\
+    };\
+    double latencyOutput;\
+    char latencyBuffer[32];\
+    auto do_latency_timing = [&latencyTimer]() {\
+        latencyTimer.increment_frame_count();\
+        double elapsedTime = latencyTimer.get_elapsed_time();\
+        if (elapsedTime >= 0.2) { \
+            double avgFrameTime = elapsedTime / latencyTimer.get_frame_count();\
+            latencyTimer.reset();\
+            return avgFrameTime;\
+        }\
+        return 0.0;\
+    }
+
 
 #define CONSOLE_HOST_MODE   0x01
 #define CONSOLE_VT_MODE     0x02

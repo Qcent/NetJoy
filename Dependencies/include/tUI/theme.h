@@ -242,6 +242,19 @@ tUITheme g_theme, loadedTheme;
 DWORD g_status = 0;
 int g_clubPos = 0;
 
+#define tUI_FPS_FUNCTION() \
+    bool newFPS = 0; \
+    auto do_fps_counting = [&fps_counter, &newFPS](int report_frequency = 30) { \
+        fps_counter.increment_frame_count(); \
+         if (fps_counter.get_frame_count() >= report_frequency) { \
+           double fps = fps_counter.get_fps(); \
+           fps_counter.reset(); \
+           swprintf(fpsPointer, 8, L" %.2f ", fps); \
+           fpsMsg.SetText(fpsPointer); \
+           newFPS = true; \
+         } \
+    } \
+
 #define tUI_DRAW_HOLIDAY_IMAGES() {\
     mouseButton* tmp = tUI_GET_HOLIDAY_IMAGE(3); \
     tmp->Draw(); \

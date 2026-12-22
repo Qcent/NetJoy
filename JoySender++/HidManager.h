@@ -60,7 +60,7 @@ public:
 
     HidDeviceManager()
     {
-        selectedDevice = nullptr;
+        selectedDevice = INVALID_HANDLE_VALUE;
     }
 
     ~HidDeviceManager()
@@ -138,7 +138,12 @@ public:
 
     void CloseDevice()
     {
-        if (selectedDevice != INVALID_HANDLE_VALUE)
+        if (readEvent != NULL)
+        {
+            CloseHandle(readEvent);
+            readEvent = NULL;
+        }
+        if (selectedDevice != INVALID_HANDLE_VALUE && selectedDevice != nullptr)
         {
             CloseHandle(selectedDevice);
             selectedDevice = INVALID_HANDLE_VALUE;
@@ -210,31 +215,37 @@ public:
             return false;
         }
 
-        // Create an OVERLAPPED structure for asynchronous I/O
-        OVERLAPPED overlapped = { 0 };
-        overlapped.hEvent = CreateEvent(NULL, TRUE, FALSE, NULL);
-        if (overlapped.hEvent == NULL)
+        // Reuse a single event/OVERLAPPED pair. Creating and closing an event on
+        // every call is costly when forwarding at 1000 Hz.
+        if (readEvent == NULL)
         {
-            std::cerr << "Failed to create event for overlapped I/O." << std::endl;
-            return false;
+            readEvent = CreateEventW(NULL, TRUE, FALSE, NULL);
+            if (readEvent == NULL)
+            {
+                std::cerr << "Failed to create event for overlapped I/O." << std::endl;
+                return false;
+            }
         }
+        ResetEvent(readEvent);
+        readOverlapped = OVERLAPPED{};
+        readOverlapped.hEvent = readEvent;
 
         // Set the report ID in the first byte of the buffer
         buffer[0] = static_cast<BYTE>(id);
 
         // Read the input report using ReadFile with overlapped I/O
-        if (!ReadFile(selectedDevice, buffer, bufferSize, NULL, &overlapped))
+        if (!ReadFile(selectedDevice, buffer, bufferSize, NULL, &readOverlapped))
         {
             DWORD errorCode = GetLastError();
 
             // If the operation is pending, wait for it to complete
             if (errorCode == ERROR_IO_PENDING)
             {
-                if (WaitForSingleObject(overlapped.hEvent, INFINITE) == WAIT_OBJECT_0)
+                if (WaitForSingleObject(readEvent, INFINITE) == WAIT_OBJECT_0)
                 {
                     // Get the result of the overlapped operation
                     DWORD bytesRead = 0;
-                    if (GetOverlappedResult(selectedDevice, &overlapped, &bytesRead, FALSE))
+                    if (GetOverlappedResult(selectedDevice, &readOverlapped, &bytesRead, FALSE))
                     {
                         // Read operation completed successfully
                         return true;
@@ -257,14 +268,8 @@ public:
                 std::cerr << "Failed to read input report: " << id << " from the selected HID device." << std::endl;
             }
 
-            // Close the event handle
-            CloseHandle(overlapped.hEvent);
-
             return false;
         }
-
-        // Close the event handle
-        CloseHandle(overlapped.hEvent);
 
         return true;
     }
@@ -526,5 +531,7 @@ public:
     }
 
 private:
+    HANDLE readEvent = NULL;
+    OVERLAPPED readOverlapped{};
 
 };

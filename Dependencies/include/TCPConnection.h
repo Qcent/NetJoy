@@ -1,4 +1,4 @@
-// TCP_Connection_Class.h : This file contains a simple server/client tcp networking api
+﻿// TCP_Connection_Class.h : This file contains a simple server/client tcp networking api
 /*
 Copyright (c) 2024 Dave Quinn <qcent@yahoo.com>
 

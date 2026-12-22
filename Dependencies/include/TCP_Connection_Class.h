@@ -1,4 +1,4 @@
-/*
+﻿/*
 Copyright (c) 2025 Dave Quinn <qcent@yahoo.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -61,6 +61,7 @@ public:
 
     // Handy Helpers
     std::string get_local_ip();
+    std::vector<std::string> get_local_ips();
     std::string get_external_ip();
     void set_silence(bool setting);
     int set_server_blocking(bool block = true);
@@ -440,6 +441,52 @@ std::string TCPConnection::get_local_ip() {
     freeaddrinfo(result);
 
     return ipAddress;
+}
+
+std::vector<std::string> TCPConnection::get_local_ips() {
+    std::vector<std::string> addresses;
+
+    char hostName[256];
+
+    if (gethostname(hostName, sizeof(hostName)) == SOCKET_ERROR) {
+        if (!silent)
+            std::cerr << "Failed to get hostname" << std::endl;
+        return addresses;
+    }
+
+    struct addrinfo hints {}, * result = nullptr;
+
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_protocol = IPPROTO_TCP;
+
+    if (getaddrinfo(hostName, nullptr, &hints, &result) != 0) {
+        if (!silent)
+            std::cerr << "Failed to resolve local IP addresses" << std::endl;
+        return addresses;
+    }
+
+    for (auto* ptr = result; ptr != nullptr; ptr = ptr->ai_next) {
+        auto* addr = reinterpret_cast<sockaddr_in*>(ptr->ai_addr);
+
+        char ipAddress[INET_ADDRSTRLEN];
+
+        if (inet_ntop(AF_INET, &addr->sin_addr,
+            ipAddress, sizeof(ipAddress)) != nullptr) {
+
+            std::string ip(ipAddress);
+
+            // Avoid duplicates
+            if (std::find(addresses.begin(), addresses.end(), ip)
+                == addresses.end()) {
+                addresses.push_back(ip);
+            }
+        }
+    }
+
+    freeaddrinfo(result);
+
+    return addresses;
 }
 
 std::string TCPConnection::get_external_ip() {
