@@ -29,6 +29,7 @@ JoyReceiver++ provides command-line parameters for advanced settings and customi
     -l, --latency: Enables the display of latency output during communication.
     -t, --tcp: Use TCP protocol.
     -u, --udp: Use UDP protocol. (default)
+    -w, --nowan: Do not resolve WAN ip address
     -h, --help: Displays the help message with information on how to use JoyReceiver++ and its available options.
 
 By default, JoyReceiver++ uses port 5000 for communication. If you wish to use a different port, specify it using the -p/--port option.

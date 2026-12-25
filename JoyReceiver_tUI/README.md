@@ -29,9 +29,10 @@ To use JoyReceiver tUI:
 JoyReceiver tUI provides command-line parameters for advanced settings and customization. Here are the available options:
 
     -p, --port <PORT>: Sets the port number to run JoyReceiver tUI on for communication with the client/sender.
-    -h, --help: Displays the help message with information on how to use JoyReceiver tUI and its available options.
     -t, --tcp: Use TCP protocol.
     -u, --udp: Use UDP protocol. (default)
+    -w, --nowan: Do not resolve WAN ip address
+    -h, --help: Displays the help message with information on how to use JoyReceiver tUI and its available options.
 
 By default, JoyReceiver tUI uses port 5000 UDP for communication. If you wish to use a different port, specify it using the -p/--port option.
 To use TCP use the -t/--tcp option
